@@ -24,6 +24,56 @@ Only the look. The story, the rules, the voices and the music stay exactly as th
 - **Your two advisers and your hand**
 - **Light and weather:** sun and shadows, sky, clouds, fog, water, fire, rain and snow
 
+## Before and after
+
+A few examples, not everything. Left is the original game, right is the same moment with Afterimage.
+
+### The islands
+
+**First island**
+
+![First island: original on the left, Afterimage on the right](images/island1-coast.jpg)
+
+**Second island**
+
+![Second island: original on the left, Afterimage on the right](images/island2.jpg)
+
+**Second island, a village in the mountains**
+
+![Second island, a village in the mountains: original on the left, Afterimage on the right](images/island2-village.jpg)
+
+**Third island**
+
+![Third island: original on the left, Afterimage on the right](images/island3-village.jpg)
+
+**Third island, the tower**
+
+![Third island, the tower: original on the left, Afterimage on the right](images/island3-tower.jpg)
+
+### Buildings, nature and creatures
+
+**The first village**
+
+![The first village: original on the left, Afterimage on the right](images/village.jpg)
+
+**Your temple**
+
+![Your temple: original on the left, Afterimage on the right](images/temple.jpg)
+
+**The gate**
+
+![The gate: original on the left, Afterimage on the right](images/gate.jpg)
+
+**The forest**
+
+![The forest: original on the left, Afterimage on the right](images/forest.jpg)
+
+**The creatures**
+
+![The creatures: original on the left, Afterimage on the right](images/creatures.jpg)
+
+<sub>Screenshots of *Black & White*, © Electronic Arts / Lionhead Studios. Shown only to compare the look. All rights belong to their owners, and I claim none.</sub>
+
 ## What you need
 
 | | |
