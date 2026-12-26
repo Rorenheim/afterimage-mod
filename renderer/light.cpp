@@ -1,5 +1,6 @@
 #include "light.h"
 #include <map>
+namespace ctr{void CastHand();}namespace mdl{void CastLate();}
 namespace lit{
 float rs=1;LT T;bool on=false,hand=false,nosync=DEVBUILD&&getenv("AFTERIMAGE_NOSYNC");int phase=OFF;
 static const int NC=4,TS=2048;static int SM=2048;
@@ -62,7 +63,7 @@ void Pass(ID3D11PixelShader*p,ID3D11RenderTargetView*r,u32 w,u32 h,std::initiali
 void ClearColor(const float*k){if(phase==WORLD){float z[4]={};gpu::ctx->ClearRenderTargetView(hC.r,k);gpu::ctx->ClearRenderTargetView(hS.r,z);}else if(phase==AFTER)gpu::ctx->ClearRenderTargetView(hF.r,k);}
 void Begin(){if(!on||G<int>(0xFA2760)||!eng::hd||!gpu::dev||!hC.r)return;if(phase!=OFF)Finish();if(QualityStep()){Resize(fw,fh);SM=quality==2?2048:quality==1?1536:1024;smT.put();}PrecipTest();if(!smT)Setup();if(!eng::CamInv(T.inv))return;memcpy(T.cam,E_CAM,12);T.cam[3]=E_NEAR;T.scr[0]=pw;T.scr[1]=ph;T.scr[2]=1.f/pw;T.scr[3]=1.f/ph;T.misc[3]=SM;T.mode[0]=0;Clock();Weather();T.sun3[3]=0;QBegin();
   static float last[3]={9,9,9};static bool had=false;bool k=ter::On();float df=0;for(int i=0;i<3;i++)df+=fabsf(last[i]-T.dir[i]);if(k&&(df>.004f||!had||T.misc[2]==0)){memcpy(last,T.dir,12);had=true;Upload();eng::BindFrame();ter::BindMaps();Pass(ptsh,ts[0].r,TS,TS,{});}T.misc[2]=k;
-  Cascades();Upload();casts=tl=0;tv.clear();ti.clear();td.clear();if(!hi.empty()){tv=hv;ti=hi;td.push_back({0,0,(u32)hi.size(),nullptr,false});}hv.clear();hi.clear();phase=WORLD;if(rs<1)gpu::ctx->ClearDepthStencilView(dsS,D3D11_CLEAR_DEPTH,1,0);float z[4]={0,0,0,1};ClearColor(z);SkyDraw(hC.r,pw,ph);Stamp(1);eng::BindFrame();Targets();}
+  Cascades();Upload();casts=tl=0;tv.clear();ti.clear();td.clear();if(!hi.empty()){tv=hv;ti=hi;td.push_back({0,0,(u32)hi.size(),nullptr,false});}hv.clear();hi.clear();phase=WORLD;if(rs<1)gpu::ctx->ClearDepthStencilView(dsS,D3D11_CLEAR_DEPTH,1,0);float z[4]={0,0,0,1};ClearColor(z);SkyDraw(hC.r,pw,ph);Stamp(1);eng::BindFrame();Targets();ctr::CastHand();mdl::CastLate();}
 void Targets(){auto*c=gpu::ctx;if(phase==WORLD){ID3D11RenderTargetView*r[2]={hC.r,hS.r};c->OMSetRenderTargets(2,r,Dsv());}else{ID3D11RenderTargetView*r=phase==AFTER?hF.r.p:gpu::Back();c->OMSetRenderTargets(1,&r,Dsv());}}
 ID3D11ShaderResourceView*Grab(){ID3D11ShaderResourceView*n=nullptr;gpu::ctx->PSSetShaderResources(3,1,&n);Pass(pgrab,hG.r,pw,ph,{hC.v,hS.v});gpu::ctx->GenerateMips(hG.v);return hG.v;}
 // ---- effect sheets of the game, recognised by their transparency

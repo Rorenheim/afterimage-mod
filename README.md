@@ -114,7 +114,7 @@ The mod does not include any of the game's files. Some parts, such as the creatu
 
 1. Install the game and its patches (see [About patch 1.42](#about-patch-142)), and start the game once to see that it works.
 2. If the game is inside `Program Files`, move it to a normal folder such as `C:\Games`. Windows blocks changes in `Program Files`.
-3. Download **`Afterimage-1.0.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
+3. Download **`Afterimage-1.1.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
 4. Extract the whole ZIP to any folder.
 5. Double-click **`Install.cmd`** and confirm the game folder, or paste its path.
 6. Wait until it says `Done`. You can close the window at any time and start it again later; it continues where it stopped.
@@ -126,7 +126,7 @@ You can delete the extracted ZIP folder afterwards, but keep `Uninstall.cmd` and
 
 1. Follow steps 1, 3 and 4 above. You need Python 3.10 or newer, and `umu-run` or `wine`.
 2. Run `./install.sh "/path/to/the game"`. The first time, it downloads a few Python libraries into its own folder.
-3. Start the game with `play-afterimage.sh` in the game folder. The first start sets up a separate Wine prefix. For another screen size, use for example `WIDTH=2560 HEIGHT=1440 ./play-afterimage.sh` on that first start.
+3. Start the game with `play-afterimage.sh` in the game folder. The first start sets up a separate Wine prefix.
 
 ## Playing
 
@@ -135,7 +135,13 @@ You can delete the extracted ZIP folder afterwards, but keep `Uninstall.cmd` and
 | **`** (the key above Tab) | Switch between Afterimage and the original look, at any time |
 | **F12** | Quality: low, medium, high |
 
+The game starts in full screen at the size of your screen. If you prefer a window, set the environment variable `AFTERIMAGE_WINDOW=1` before starting. On Linux: `AFTERIMAGE_WINDOW=1 ./play-afterimage.sh`, and for another window size add for example `WIDTH=2560 HEIGHT=1440` on the very first start.
+
 The original game is still there. Start it the way you always did and it looks as it did in 2001. Saved games work in both.
+
+## Updating from an older version
+
+Download the new package and run the installer again on the same game folder. It replaces the old version. Your saved games stay.
 
 ## Uninstalling
 

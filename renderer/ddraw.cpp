@@ -5,6 +5,17 @@
 #define NI(n) { ONCE("unimplemented: %s", n); return DDERR_UNSUPPORTED; }
 void Log(const char* f,...){static FILE* o=fopen("afterimage.log","w");if(!o)return;va_list a;va_start(a,f);vfprintf(o,f,a);va_end(a);fputc('\n',o);fflush(o);}
 static HWND g_hwnd;static u32 g_mw,g_mh;
+// Full screen: the game stays in its windowed mode, but the window has no border and covers the screen. AFTERIMAGE_WINDOW=1 keeps the ordinary window.
+// The game reads its picture size from the registry, so the screen size is put there while it starts and the old values come back afterwards (runblack.exe shares them).
+static struct Full{bool on=false;DWORD w=0,h=0,o[3]={};
+  static bool Key(HKEY&k){return !RegOpenKeyExA(HKEY_CURRENT_USER,"Software\\Lionhead Studios Ltd\\Black & White\\BWSetup",0,KEY_READ|KEY_WRITE,&k);}
+  static void Put(HKEY k,const DWORD*v){const char*n[]={"ScreenW","ScreenH","FullScreen"};for(int i=0;i<3;i++)RegSetValueExA(k,n[i],0,REG_DWORD,(const BYTE*)&v[i],4);}
+  void Start(){if(getenv("AFTERIMAGE_WINDOW"))return;w=GetSystemMetrics(SM_CXSCREEN);h=GetSystemMetrics(SM_CYSCREEN);HKEY k;if(!w||!h||!Key(k))return;const char*n[]={"ScreenW","ScreenH","FullScreen"};bool ok=true;
+    for(int i=0;i<3;i++){DWORD z=4;ok&=!RegQueryValueExA(k,n[i],nullptr,nullptr,(BYTE*)&o[i],&z);}if(ok){DWORD v[]={w,h,0};Put(k,v);on=true;}RegCloseKey(k);}
+  void Restore(){HKEY k;if(on&&o[0]&&Key(k)){Put(k,o);o[0]=0;RegCloseKey(k);}}
+  void Cover(HWND x){if(!on||!x)return;LONG s=GetWindowLongA(x,GWL_STYLE),n=(s&~(WS_OVERLAPPEDWINDOW))|WS_POPUP;if(s!=n){SetWindowLongA(x,GWL_STYLE,n);SetWindowLongA(x,GWL_EXSTYLE,GetWindowLongA(x,GWL_EXSTYLE)&~(WS_EX_CLIENTEDGE|WS_EX_WINDOWEDGE|WS_EX_DLGMODALFRAME));}
+    SetWindowPos(x,HWND_TOP,0,0,w,h,SWP_FRAMECHANGED|SWP_SHOWWINDOW);Log("full screen %lux%lu",w,h);}
+}full;
 template<class I> struct Obj:I{ LONG refs=1; virtual ~Obj(){}
   ULONG STDMETHODCALLTYPE AddRef()override{return InterlockedIncrement(&refs);}
   ULONG STDMETHODCALLTYPE Release()override{LONG r=InterlockedDecrement(&refs);if(!r)delete this;return r;} };
@@ -146,7 +157,7 @@ struct DD:Obj<IDirectDraw7>{
     else if(c&DDSCAPS_ZBUFFER){s->kind=K_Z;s->fmt=F_Z;}
     else if(c&DDSCAPS_3DDEVICE&&!(c&DDSCAPS_TEXTURE)){s->kind=K_BACK;s->fmt=F_X8888;if(!gpu::SetMode(g_hwnd,s->w,s->h)){delete s;return DDERR_GENERIC;}}
     static int n=0;if(n++<40||s->kind!=K_IMG)Log("surface kind %d fmt %d %ux%u caps %lx",s->kind,s->fmt,s->w,s->h,c);*o=s;return DD_OK;}
-  M()CreateClipper(DWORD,LPDIRECTDRAWCLIPPER*o,IUnknown*)override{*o=new Clipper;return DD_OK;} M()SetCooperativeLevel(HWND h,DWORD f)override{Log("cooperative level %p %lx",h,f);if(h)g_hwnd=h;return DD_OK;}
+  M()CreateClipper(DWORD,LPDIRECTDRAWCLIPPER*o,IUnknown*)override{*o=new Clipper;return DD_OK;} M()SetCooperativeLevel(HWND h,DWORD f)override{Log("cooperative level %p %lx",h,f);if(h)g_hwnd=h;full.Restore();full.Cover(h);return DD_OK;}
   M()SetDisplayMode(DWORD w,DWORD h,DWORD b,DWORD,DWORD)override{Log("display mode %lux%lux%lu",w,h,b);g_mw=w;g_mh=h;return DD_OK;} M()RestoreDisplayMode()override{g_mw=g_mh=0;return DD_OK;}
   M()GetCaps(LPDDCAPS a,LPDDCAPS b)override{for(LPDDCAPS c:{a,b})if(c){DWORD n=c->dwSize;memset(c,0,n);c->dwSize=n;c->dwCaps=DDCAPS_3D|DDCAPS_BLT|DDCAPS_BLTSTRETCH|DDCAPS_BLTCOLORFILL|DDCAPS_COLORKEY|DDCAPS_BLTDEPTHFILL|DDCAPS_CANBLTSYSMEM;c->dwCaps2=DDCAPS2_CANRENDERWINDOWED;c->dwCKeyCaps=DDCKEYCAPS_SRCBLT;c->dwVidMemTotal=c->dwVidMemFree=256<<20;c->ddsCaps.dwCaps=DDSCAPS_3DDEVICE|DDSCAPS_TEXTURE|DDSCAPS_ZBUFFER|DDSCAPS_PRIMARYSURFACE|DDSCAPS_VIDEOMEMORY|DDSCAPS_FLIP;}return DD_OK;}
   M()GetAvailableVidMem(LPDDSCAPS2,LPDWORD t,LPDWORD f)override{if(t)*t=256<<20;if(f)*f=256<<20;return DD_OK;}
@@ -161,6 +172,6 @@ struct DD:Obj<IDirectDraw7>{
 extern "C" HRESULT WINAPI DirectDrawCreateEx_(GUID*,void**o,REFIID,IUnknown*){Log("DirectDrawCreateEx");static bool once=false;if(!once){once=true;eng::Init();}*o=new DD;return DD_OK;}
 extern "C" HRESULT WINAPI DirectDrawCreate_(GUID*,IDirectDraw**o,IUnknown*){*o=(IDirectDraw*)new DD;return DD_OK;}
 extern "C" HRESULT WINAPI DirectDrawEnumerateA_(LPDDENUMCALLBACKA cb,void*c){cb(nullptr,(char*)"Primary Display Driver",(char*)"display",c);return DD_OK;}
-BOOL WINAPI DllMain(HINSTANCE,DWORD r,void*){if(r==DLL_PROCESS_ATTACH)InitializeCriticalSection(&gpu::cs);return TRUE;}
+BOOL WINAPI DllMain(HINSTANCE,DWORD r,void*){if(r==DLL_PROCESS_ATTACH){InitializeCriticalSection(&gpu::cs);full.Start();}return TRUE;}
 // undecorated export names, as the game imports them
 asm(".section .drectve,\"yn\"\n .ascii \" -export:DirectDrawCreate=DirectDrawCreate_@12 -export:DirectDrawCreateEx=DirectDrawCreateEx_@16 -export:DirectDrawEnumerateA=DirectDrawEnumerateA_@8\"\n .text\n");

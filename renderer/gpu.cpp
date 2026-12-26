@@ -86,6 +86,8 @@ void Draw(D3D11_PRIMITIVE_TOPOLOGY t,const TLV* v,u32 nv,const u16* ix,u32 ni,co
   if(eng::scene==SC_LAND){static std::map<u32,int> seen;u32 k=s.blend|s.src<<4|s.dst<<8|s.s[0].cop<<12|s.s[1].cop<<16|s.zfunc<<20|s.s[0].addrU<<24;if(!seen[k]++)Log("land pass blend %u %u/%u ops %u %u zfunc %u spec %u addr %u",s.blend,s.src,s.dst,s.s[0].cop,s.s[1].cop,s.zfunc,s.spec,s.s[0].addrU);}
   if(eng::scene==SC_LAND&&pland&&s.s[0].addrU==1&&s.blend)return; // the old small-bump overlay
   if((eng::scene==SC_LAND||eng::scene==SC_REFLECT)&&pter&&ter::On()){if(eng::scene==SC_REFLECT)return; // painted into the island colour map instead of the screen
+   // the game's own shadows: a 32x32 picture stretched over whole land blocks. Its edge texels repeat outwards as stripes, and real shadows replace it
+   bool over=!s.zwrite&&s.s[0].addrU==3;if(over&&lit::on)return;if(over||s.dst==2)c.key[0]=1; // without them, and for painted lights: nothing outside the picture
    eng::BindLand();ID3D11RenderTargetView*r=ter::Atlas();D3D11_VIEWPORT av={0,0,8192,8192,0,1};ctx->OMSetRenderTargets(1,&r,nullptr);ctx->RSSetViewports(1,&av);PipeState q=s;q.cull=1;q.ztest=q.zwrite=0;States(q);ctx->PSSetShader(patl,nullptr,0);ctx->PSSetShaderResources(0,3,s.srv);ctx->PSSetSamplers(0,3,sm);Submit(t,v,nv,ix,ni,c,vatl);r=nullptr;ctx->OMSetRenderTargets(1,&r,nullptr);return;}
   if(eng::scene==SC_SEA&&psea){eng::BindSea();p=psea;v2=vsw;}
   else if(eng::scene==SC_LAND&&pland&&LandPass(s)){eng::BindLand();p=pland;v2=vsw;}}

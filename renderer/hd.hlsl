@@ -68,7 +68,7 @@ struct TV{float4 p:SV_Position;float3 w:TEXCOORD0;};
 TV vter(float2 g:POSITION,float4 n:NODE){TV o;float st=n.z/64;float2 xz=n.xy+g*st;float r=n.z*2.2;float d0=distance(float3(xz.x,hgt(xz,n.w)*topt.x,xz.y),cam.xyz);float m=saturate((d0/(r*2)-.72)/.24);
  xz-=frac(g*.5)*2*st*m;float y=hgt(xz,n.w+m)*topt.x;o.w=float3(xz.x,y,xz.y);float4 p=float4(o.w,1);o.p=PRJ(p);return o;}
 Q vatl(V i){Q o=vsw(i);o.p=float4(o.w.x/2560-1,1-o.w.z/2560,.5,1);return o;}
-float4 patl(Q i):SV_Target{float4 c=t0.Sample(s0,i.a);return float4(c.rgb,c.a*i.d.a);}
+float4 patl(Q i):SV_Target{if(key.x>.5)clip(min(min(i.a.x,i.a.y),1-max(i.a.x,i.a.y)));float4 c=t0.Sample(s0,i.a);return float4(c.rgb,c.a*i.d.a);}
 float4 F_pter(TV i){float3 w=float3(i.w.x,i.w.y*topt.x,i.w.z);clip(w.y-.01);float d=distance(i.w,cam.xyz);
  float mip=clamp(log2(max(length(fwidth(w.xz))/1.25,.6)),0,9);float e=1.25*exp2(max(mip,0));float2 g=float2(hgt(w.xz+float2(e,0),mip)-hgt(w.xz-float2(e,0),mip),hgt(w.xz+float2(0,e),mip)-hgt(w.xz-float2(0,e),mip))/(2*e);float3 N=normalize(float3(-g.x,1,-g.y));
  float shore=smoothstep(.01,.35,w.y);float3 S=sun.xyz;float3 L0=float3(1,1,1);
@@ -232,7 +232,7 @@ static float gP=0;
 float terSh(float3 w);float casSh(float3 w,float3 n,float2 px);float cloudSh(float3 w);
 float4 F_pct4(C4 i){float3 v=normalize(cam.xyz-i.w),n=normalize(i.n),S=sun.xyz,L0=float3(1,1,1),h=normalize(v+S),col=0;uint ty=i.k.x;bool adv=ctrP[31].z>.5;if(oa.w>.004){uint2 q=uint2(i.p.xy)&3;float m[16]={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};if(oa.w>(m[q.y*4+q.x]+.5)/16)discard;} // advisors fade in and out
  float wr=1;bool bk=false;if(ctrP[31].w>.5&&ty==0){bk=ob.w>.5;wr=1-i.h.z;wr*=wr*(3-2*wr);if(wr<.01)discard;} // the player's wrist fades away
- float hs=1;if(ctrP[31].w>.5&&Lmode.x>.5&&Lmode.x<1.5){hs=terSh(i.w)*casSh(i.w,n,i.p.xy)*cloudSh(i.w);gD=hs;} // drawn after the shadow step, so it looks its own shadow up
+ float hs=1;if(ctrP[31].w>.5&&Lmode.x>.5&&Lmode.x<1.5){hs=terSh(i.w)*casSh(i.w+Ldir.xyz*(ctrP[31].w-1),n,i.p.xy)*cloudSh(i.w);gD=hs;} // drawn after the shadow step, so it looks its own shadow up, starting beyond itself: its place in the shadow map is one frame old
  if(adv){float3 rt=normalize(cross(float3(0,1,0),v));S=normalize(v*.62+float3(0,.62,0)+rt*.48);L0=float3(1,1,1)*Lmisc.y*1.15;gP=1;h=normalize(v+S);} // portrait light that travels with the camera, as in the original
 
  if(bk){float3 m=normalize(v+float3(0,.5,0)-n*.55);float3 tx=ct4A(i.uv,i.k.y).rgb;col=lerp(pal4(1),tx,.65)*lerp(.62,1,saturate(i.h.z*2.2))*L0*1.25*(AMB(m)+SUN4*saturate(dot(m,S)*.6+.2));}
