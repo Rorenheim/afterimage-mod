@@ -1,0 +1,3 @@
+SHA-256
+279d859ba983078ad3a8aa66b05e4871f584c3e2cd4342a4df842a9f6743e3af  Afterimage-1.0.zip
+d40979b3e66338bfd5f8581e4ca167f8913f2202cb10f33e666f3eadde0fb424  installer/renderer/AFTRM.dll

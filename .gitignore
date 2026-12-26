@@ -1,0 +1,7 @@
+# only in the release package
+/release/
+/python/
+/installer/assets/
+/.venv/
+__pycache__/
+*.pyc
