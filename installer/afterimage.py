@@ -4,7 +4,7 @@
     options: --yes (no questions)  --jobs N (how many pieces to build at once)  --only NAME,NAME (test builds, installs nothing)"""
 import sys, os, re, json, time, shutil, struct, hashlib, argparse, subprocess, threading
 from concurrent.futures import ThreadPoolExecutor
-VERSION = '1.1'
+VERSION = '1.2'
 H = os.path.dirname(os.path.abspath(__file__)); BUILD = os.path.join(H, 'build'); ASSETS = os.path.join(H, 'assets')
 WORKDIR = '_afterimage_work'; LIST = 'afterimage-files.json'; EXE = 'runafterimage.exe'; NEED_GB = 9
 SPECIES = 'ape bear chimp cow gorilla greek horse leopard lion mandrill polar rhino sheep tiger tortoise wolf zebra hand'.split()

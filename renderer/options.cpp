@@ -1,0 +1,43 @@
+// Player settings: the settings file, the frame limiter, and two new rows on the Options page of the game's menu
+#include "light.h"
+#include "options.h"
+#include <mmsystem.h>
+namespace opt{
+int quality=-1,fps=0;unsigned w=0,h=0,nowW=0,nowH=0;static bool loaded=false;
+void Load(){if(loaded)return;loaded=true;FILE*f=fopen("afterimage.ini","r");if(!f)return;char l[200];int a,b;
+  while(fgets(l,sizeof l,f)){if(sscanf(l,"quality=%d",&a)==1)quality=std::clamp(a,0,2);else if(sscanf(l,"fps=%d",&a)==1)fps=a<0?-1:a?std::clamp(a,20,1000):0;else if(sscanf(l,"resolution=%dx%d",&a,&b)==2&&a>=800&&b>=600&&a<=16384&&b<=16384){w=a;h=b;}}fclose(f);}
+void Save(){Load();FILE*f=fopen("afterimage.ini","w");if(!f)return;if(quality>=0)fprintf(f,"quality=%d\n",quality);fprintf(f,"fps=%d\n",fps);if(w)fprintf(f,"resolution=%ux%u\n",w,h);else fprintf(f,"resolution=screen\n");
+  fprintf(f,"; quality: 0 low, 1 medium, 2 high (F12 in the game)\n; fps: 0 follows the screen, -1 no limit, or a number\n; resolution: screen, or a size such as 1920x1080 (used from the next start)\n");fclose(f);}
+// ---- picture sizes the screen can show, in its own proportions
+struct Size{unsigned w,h;};static std::vector<Size> sizes;static unsigned sw,sh;
+static void Sizes(){if(!sizes.empty())return;DEVMODEA m={};m.dmSize=sizeof m;if(EnumDisplaySettingsA(nullptr,ENUM_REGISTRY_SETTINGS,&m)){sw=m.dmPelsWidth;sh=m.dmPelsHeight;}if(!sw){sw=GetSystemMetrics(SM_CXSCREEN);sh=GetSystemMetrics(SM_CYSCREEN);}
+  for(int i=0;;i++){m={};m.dmSize=sizeof m;if(!EnumDisplaySettingsA(nullptr,i,&m))break;if(m.dmBitsPerPel!=32||m.dmPelsWidth<1024||m.dmPelsHeight<720||m.dmPelsWidth<m.dmPelsHeight||(m.dmPelsWidth==sw&&m.dmPelsHeight==sh)||fabsf((float)m.dmPelsWidth*sh/(m.dmPelsHeight*sw)-1)>.03f)continue;bool k=false;for(auto&s:sizes)k|=s.w==m.dmPelsWidth&&s.h==m.dmPelsHeight;if(!k)sizes.push_back({m.dmPelsWidth,m.dmPelsHeight});}
+  std::sort(sizes.begin(),sizes.end(),[](Size a,Size b){return a.w!=b.w?a.w<b.w:a.h<b.h;});sizes.push_back({0,0});}
+bool Fits(unsigned a,unsigned b){Sizes();for(auto&s:sizes)if(s.w==a&&s.h==b)return true;return false;}
+// ---- frame rate
+static const int R[]={0,30,60,75,90,120,144,165,240,-1};
+unsigned Sync(){return lit::nosync||fps?0:1;}
+void Wait(){static LARGE_INTEGER q;static LONGLONG next;if(fps<=0){next=0;return;}if(!q.QuadPart){QueryPerformanceFrequency(&q);timeBeginPeriod(1);}LARGE_INTEGER n;QueryPerformanceCounter(&n);LONGLONG step=q.QuadPart/fps;
+  if(!next||n.QuadPart>next+step){next=n.QuadPart+step;return;}while(n.QuadPart<next){LONGLONG ms=(next-n.QuadPart)*1000/q.QuadPart;if(ms>2)Sleep((DWORD)(ms-2));else YieldProcessor();QueryPerformanceCounter(&n);}next+=step;}
+// ---- the menu. Controls are the game's own classes; they join the page that is being built when they are made
+struct Ctl{void*vt;int ime,x0,y0,x1,y1,id,style,size;wchar_t label[256];};static_assert(offsetof(Ctl,label)==0x24);
+static Ctl*rB,*rL,*rR,*fB,*fL,*fR;
+static void Labels(){if(!rB)return;unsigned a=w?w:sw,b=h?h:sh;bool later=nowW&&(a!=nowW||b!=nowH);swprintf(rB->label,255,L"%ls: %u x %u%ls",L"Resolution",a,b,later?L" (restart)":L"");
+  if(fps==0)swprintf(fB->label,255,L"Frame Rate: Screen");else if(fps<0)swprintf(fB->label,255,L"Frame Rate: Unlimited");else swprintf(fB->label,255,L"Frame Rate: %d",fps);}
+static void StepR(int d){Sizes();int n=sizes.size(),i=n-1;for(int k=0;k<n;k++)if(sizes[k].w==w&&sizes[k].h==h)i=k;i=(i+d+n)%n;w=sizes[i].w;h=sizes[i].h;Save();Labels();Log("menu: resolution %ux%u from the next start",w?w:sw,h?h:sh);}
+static void StepF(int d){int n=sizeof R/4,i=0;for(int k=0;k<n;k++)if(R[k]==fps)i=k;fps=R[(i+d+n)%n];Save();Labels();Log("menu: frame rate %d",fps);}
+// every page of the options calls this first with whatever happened to its controls
+static int(__cdecl*oEv)(int,void*,Ctl*,int,int);
+static int __cdecl hEv(int e,void*b,Ctl*c,int x,int y){if(e==1&&c&&c->id>=900&&c->id<=905){int i=c->id-900,d=i%3==1?-1:1;if(i<3)StepR(d);else StepF(d);}return oEv(e,b,c,x,y);}
+static void*New(int n){return((void*(__cdecl*)(int,const char*,int))0x7DB790)(n,"options",1);}
+static Ctl*Button(int id,int y){void*p=New(0x244);if(!p)return nullptr;Ctl*b=((Ctl*(__thiscall*)(void*,int,int,int,int,int,const wchar_t*,int))0x4098B0)(p,id,230,y,340,30,L" ",0);b->size=((int(__cdecl*)())0x407A00)();return b;}
+static Ctl*Arrow(int id,int x,int y,int style){void*p=New(0x25C);if(!p)return nullptr;Ctl*b=((Ctl*(__thiscall*)(void*,int,int,int,const wchar_t*,int,int,int))0x40D260)(p,id,x,y,L" ",32,0,style);return b;}
+static void(__cdecl*oTabs)(int);
+static void __cdecl hTabs(int t){if(t==1){Load();Sizes();rB=Button(900,285);rL=Arrow(901,190,284,2);rR=Arrow(902,578,284,3);fB=Button(903,325);fL=Arrow(904,190,324,2);fR=Arrow(905,578,324,3);if(!rB||!rL||!rR||!fB||!fL||!fR)rB=nullptr;Labels();}oTabs(t);}
+static void Y(Ctl*c,int y){if(!c)return;c->y1+=y-c->y0;c->y0=y;} static void X(Ctl*c,int a,int b){if(c){c->x0=a;c->x1=b;}}
+static void(__fastcall*oInit)(u8*);
+static void __fastcall hInit(u8*t){oInit(t);if(!rB)return;auto C=[&](int o){return*(Ctl**)(t+o);};bool sound=C(0x2c)->y0>200; // the game itself moves the video part up when there is no sound
+  int y=sound?245:120;if(sound){Y(C(0x10),108);Y(C(0x14),148);Y(C(0x2c),195);}Ctl*b=C(0x44),*l=C(0x18),*r=C(0x1c);if(l->x0>r->x0)std::swap(l,r);Y(b,y);Y(l,y-1);Y(r,y-1);X(b,230,570);X(l,190,222);X(r,578,610);
+  Y(rB,y+40);Y(rL,y+39);Y(rR,y+39);Y(fB,y+80);Y(fL,y+79);Y(fR,y+79);Labels();}
+void Install(){bool k=eng::Hook(0x53F540,(void*)hTabs,(void**)&oTabs,"\x83\xec\x10\x8b\x0d\x1c\xcd\xc4\x00",9)&&eng::Hook(0x515690,(void*)hInit,(void**)&oInit,"\x83\xec\x08\x53\x56",5)&&eng::Hook(0x53F3E0,(void*)hEv,(void**)&oEv,"\x8b\x44\x24\x04\x83\xf8\x01",7);Log("options page %s",k?"installed":"FAILED");}
+}

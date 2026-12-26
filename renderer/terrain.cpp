@@ -38,13 +38,17 @@ static void Node(int l,int x,int z){int n=64>>l;float sz=80.f*(1<<l),top=mx[l][z
   if(l&&d2<r*r){int f=(c[0]>x0+sz*.5f?1:0)|(c[2]>z0+sz*.5f?2:0);for(int k=0;k<4;k++){int i=k^f;Node(l-1,x*2+(i&1),z*2+(i>>1));}return;}if(ni<2048){float*o=I4[ni++];o[0]=x0;o[1]=z0;o[2]=sz;o[3]=l;}}
 void Fill(CB&c,bool mirror){c={};const Mat&M=E_W2CLIP;for(int k=0;k<3;k++)for(int j=0;j<4;j++)c.clip[k][j]=M.m[j*3+k];c.clip[3][0]=E_NEAR;u32 q=G<u32>(0xEDD90C+255*4);for(int k=0;k<3;k++)c.light[k]=((q>>(16-8*k))&255)/255.f;
   c.fog[0]=G<float>(0xC37220);c.fog[1]=G<float>(0xC37224);c.fog[2]=G<int>(0xC37228)/256.f;c.fog[3]=G<int>(0xC37204)!=0;for(int k=0;k<3;k++)c.fogc[k]=G<float>(0xC37214+4*k)/255.f;c.opt[0]=mirror?-1.f:1.f;c.opt[1]=eng::clay;c.opt[2]=1.f/gpu::W;c.opt[3]=1.f/gpu::H;}
-void Draw(bool mirror){if(!mirror){mdl::Debris();mdl::DamageTick();}mir=mirror;ni=0;const Mat&M=E_W2CLIP;for(int i=0;i<4;i++){float s=i&1?-1.f:1.f;int k=i>>1;for(int j=0;j<4;j++)pl[i][j]=M.m[j*3+2]+s*M.m[j*3+k];}Node(LV-1,0,0);if(!ni)return;
+// vortices: the game marks the solid ground around them before it draws the land. The mark is kept here for one picture
+static Com<ID3D11ShaderResourceView> oV;static Com<ID3D11RenderTargetView> oR;static bool holed=true;
+static void ClearHole(){if(!oR){auto t=Tex(4096,DXGI_FORMAT_R8_UNORM,false,true);if(!t)return;gpu::dev->CreateShaderResourceView(t,nullptr,oV.put());gpu::dev->CreateRenderTargetView(t,nullptr,oR.put());holed=true;}if(!holed)return;ID3D11ShaderResourceView*n=nullptr;gpu::ctx->PSSetShaderResources(40,1,&n);gpu::ctx->VSSetShaderResources(40,1,&n);float one[4]={1,1,1,1};gpu::ctx->ClearRenderTargetView(oR,one);holed=false;}
+ID3D11RenderTargetView*Hole(){if(!oR)ClearHole();holed=true;ID3D11ShaderResourceView*n=nullptr;gpu::ctx->PSSetShaderResources(40,1,&n);gpu::ctx->VSSetShaderResources(40,1,&n);return oR;}
+void Draw(bool mirror){if(!oR)ClearHole();if(!mirror){mdl::Debris();mdl::DamageTick();}mir=mirror;ni=0;const Mat&M=E_W2CLIP;for(int i=0;i<4;i++){float s=i&1?-1.f:1.f;int k=i>>1;for(int j=0;j<4;j++)pl[i][j]=M.m[j*3+2]+s*M.m[j*3+k];}Node(LV-1,0,0);if(!ni)return;
   D3D11_MAPPED_SUBRESOURCE m;gpu::ctx->Map(inst,0,D3D11_MAP_WRITE_DISCARD,0,&m);memcpy(m.pData,I4,ni*16);gpu::ctx->Unmap(inst,0);
   CB c;Fill(c,mirror);
   gpu::ctx->Map(cb,0,D3D11_MAP_WRITE_DISCARD,0,&m);memcpy(m.pData,&c,sizeof c);gpu::ctx->Unmap(cb,0);
   eng::BindLand();static u32 fr=0;if(fr++%12==0||fr<60)gpu::ctx->GenerateMips(aV);BindMaps();ID3D11Buffer*B=cb;gpu::ctx->VSSetConstantBuffers(2,1,&B);gpu::ctx->PSSetConstantBuffers(2,1,&B);
-  gpu::Terrain(gv,gi,inst,gin,ni,mirror);if(!mirror)grs::Draw();}
-void BindMaps(){ID3D11ShaderResourceView*v[3]={aV,hV,dV};gpu::ctx->PSSetShaderResources(8,3,v);gpu::ctx->VSSetShaderResources(8,3,v);}
+  gpu::Terrain(gv,gi,inst,gin,ni,mirror);if(!mirror){grs::Draw();ClearHole();}}
+void BindMaps(){ID3D11ShaderResourceView*v[3]={aV,hV,dV};gpu::ctx->PSSetShaderResources(8,3,v);gpu::ctx->VSSetShaderResources(8,3,v);ID3D11ShaderResourceView*o=oV;gpu::ctx->PSSetShaderResources(40,1,&o);gpu::ctx->VSSetShaderResources(40,1,&o);}
 ID3D11RenderTargetView*Atlas(){ID3D11ShaderResourceView*n=nullptr;gpu::ctx->PSSetShaderResources(8,1,&n);gpu::ctx->VSSetShaderResources(8,1,&n);return aR;}
 // ---- the game's ground queries
 static float(__fastcall*oAlt)(const int*);static float(__fastcall*oAltC)(const int*,u32*,u32*);static void(__fastcall*oNrm)(const int*,float*);static int(__stdcall*oRay)(float,float,float,float,float,float);

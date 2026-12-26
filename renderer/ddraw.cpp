@@ -1,19 +1,21 @@
 // DirectDraw 7 / Direct3D 7 front end: the subset Black & White uses, on top of gpu.cpp
 #include "engine.h"
 #include <cstdarg>
+#include "options.h"
 #define M(r) HRESULT STDMETHODCALLTYPE
 #define NI(n) { ONCE("unimplemented: %s", n); return DDERR_UNSUPPORTED; }
 void Log(const char* f,...){static FILE* o=fopen("afterimage.log","w");if(!o)return;va_list a;va_start(a,f);vfprintf(o,f,a);va_end(a);fputc('\n',o);fflush(o);}
 static HWND g_hwnd;static u32 g_mw,g_mh;
 // Full screen: the game stays in its windowed mode, but the window has no border and covers the screen. AFTERIMAGE_WINDOW=1 keeps the ordinary window.
 // The game reads its picture size from the registry, so the screen size is put there while it starts and the old values come back afterwards (runblack.exe shares them).
-static struct Full{bool on=false;DWORD w=0,h=0,o[3]={};
+static struct Full{bool on=false,other=false,set=false;DWORD w=0,h=0,o[3]={};
   static bool Key(HKEY&k){return !RegOpenKeyExA(HKEY_CURRENT_USER,"Software\\Lionhead Studios Ltd\\Black & White\\BWSetup",0,KEY_READ|KEY_WRITE,&k);}
   static void Put(HKEY k,const DWORD*v){const char*n[]={"ScreenW","ScreenH","FullScreen"};for(int i=0;i<3;i++)RegSetValueExA(k,n[i],0,REG_DWORD,(const BYTE*)&v[i],4);}
-  void Start(){if(getenv("AFTERIMAGE_WINDOW"))return;w=GetSystemMetrics(SM_CXSCREEN);h=GetSystemMetrics(SM_CYSCREEN);HKEY k;if(!w||!h||!Key(k))return;const char*n[]={"ScreenW","ScreenH","FullScreen"};bool ok=true;
-    for(int i=0;i<3;i++){DWORD z=4;ok&=!RegQueryValueExA(k,n[i],nullptr,nullptr,(BYTE*)&o[i],&z);}if(ok){DWORD v[]={w,h,0};Put(k,v);on=true;}RegCloseKey(k);}
+  void Start(){if(getenv("AFTERIMAGE_WINDOW"))return;w=GetSystemMetrics(SM_CXSCREEN);h=GetSystemMetrics(SM_CYSCREEN);opt::Load();if(opt::w&&(opt::w!=w||opt::h!=h)&&opt::Fits(opt::w,opt::h)){w=opt::w;h=opt::h;other=true;}HKEY k;if(!w||!h||!Key(k))return;const char*n[]={"ScreenW","ScreenH","FullScreen"};bool ok=true;
+    for(int i=0;i<3;i++){DWORD z=4;ok&=!RegQueryValueExA(k,n[i],nullptr,nullptr,(BYTE*)&o[i],&z);}if(ok){DWORD v[]={w,h,0};Put(k,v);on=true;opt::nowW=w;opt::nowH=h;}RegCloseKey(k);}
   void Restore(){HKEY k;if(on&&o[0]&&Key(k)){Put(k,o);o[0]=0;RegCloseKey(k);}}
-  void Cover(HWND x){if(!on||!x)return;LONG s=GetWindowLongA(x,GWL_STYLE),n=(s&~(WS_OVERLAPPEDWINDOW))|WS_POPUP;if(s!=n){SetWindowLongA(x,GWL_STYLE,n);SetWindowLongA(x,GWL_EXSTYLE,GetWindowLongA(x,GWL_EXSTYLE)&~(WS_EX_CLIENTEDGE|WS_EX_WINDOWEDGE|WS_EX_DLGMODALFRAME));}
+  void Cover(HWND x){if(!on||!x)return;if(other&&!set){set=true;DEVMODEA m={};m.dmSize=sizeof m;m.dmPelsWidth=w;m.dmPelsHeight=h;m.dmFields=DM_PELSWIDTH|DM_PELSHEIGHT;LONG r=ChangeDisplaySettingsA(&m,CDS_FULLSCREEN);Log("screen set to %lux%lu: %ld",w,h,r);} // Windows undoes this when the game ends
+    LONG s=GetWindowLongA(x,GWL_STYLE),n=(s&~(WS_OVERLAPPEDWINDOW))|WS_POPUP;if(s!=n){SetWindowLongA(x,GWL_STYLE,n);SetWindowLongA(x,GWL_EXSTYLE,GetWindowLongA(x,GWL_EXSTYLE)&~(WS_EX_CLIENTEDGE|WS_EX_WINDOWEDGE|WS_EX_DLGMODALFRAME));}
     SetWindowPos(x,HWND_TOP,0,0,w,h,SWP_FRAMECHANGED|SWP_SHOWWINDOW);Log("full screen %lux%lu",w,h);}
 }full;
 template<class I> struct Obj:I{ LONG refs=1; virtual ~Obj(){}

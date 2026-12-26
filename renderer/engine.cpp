@@ -1,6 +1,7 @@
 // Hooks into the original engine, and the data the HD shaders need from it
 #include "engine.h"
 #include "light.h"
+#include "options.h"
 namespace eng{
 Scene scene=SC_NONE;bool ok=false,hd=true,clay=false;
 bool Hook(u32 at,const void*to,void**orig,const char*sig,int n){
@@ -19,16 +20,18 @@ static void PollCam(){FILE*f=DEVFILE("cam.txt");float hr=-1;int n=f?fscanf(f,"%f
 // copies; the game's own values stay untouched, so saves don't keep doubling them.
 static float ceilH=1000,ceilD=1000;
 static void DoubleCeiling(){ceilH=2*G<float>(0x9CE6AC);ceilD=2*G<float>(0x9CE6A8);} // MaxHeight, MaxDistance
-static void Redirect(u32 at,u32 from,const float*to){if(G<u32>(at)!=from){Log("ceiling %x: unexpected code",at);return;}
+static void Redirect(u32 at,u32 from,const float*to){if(G<u32>(at)!=from){Log("number at %x: unexpected code",at);return;}
   DWORD o;VirtualProtect((void*)at,4,PAGE_EXECUTE_READWRITE,&o);G<u32>(at)=(u32)to;VirtualProtect((void*)at,4,o,&o);FlushInstructionCache(GetCurrentProcess(),(void*)at,4);}
-void Init(){
+// creature interaction camera: distance per size of the creature. The original value is 22.5 (one and a half times its height)
+float ctrCam=27;
+void Init(){Redirect(0x44AA05,0x8C7790,&ctrCam);
   DoubleCeiling();Redirect(0x45C29C,0x9CE6AC,&ceilH);Redirect(0x45C2BD,0x9CE6A8,&ceilD);
   Hook(0x819920,(void*)hC1,(void**)&oC1,"\xa0\x44\x1b\xea\x00",5);Hook(0x819F50,(void*)hC2,(void**)&oC2,"\xa0\x34\x1b\xea\x00",5);
   ok=Hook(0x879930,(void*)hSea,(void**)&oSea,"\x55\x8b\xec\x81\xec\x80\x00\x00\x00",9)
    &&Hook(0x7FF610,(void*)hLand,(void**)&oLand,"\x51\x53\xc7\x05\xa0\x9e\xea\x00\x40\x9e\xea\x00",12)
    &&Hook(0x7FF4F0,(void*)hRefl,(void**)&oRefl,"\xa1\x8c\xcd\xe9\x00",5)
    &&Hook(0x86B010,(void*)hSky,(void**)&oSky,"\x81\xec\x9c\x00\x00\x00",6);
-  ter::Install();mdl::Install();lit::Install();
+  ter::Install();mdl::Install();lit::Install();opt::Install();
   Log("engine hooks %s",ok?"installed":"FAILED");}
 struct FrameCB{float ctw[4][4];float cam[4],sun[4],scr[4],mean[8][4];};
 static Com<ID3D11Buffer> fcb;static Com<ID3D11Texture2D> land;static Com<ID3D11ShaderResourceView> landV,albV,nrmV,waveV;static float mean[8][4];static u32 hash;static bool assets;

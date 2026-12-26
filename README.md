@@ -114,7 +114,7 @@ The mod does not include any of the game's files. Some parts, such as the creatu
 
 1. Install the game and its patches (see [About patch 1.42](#about-patch-142)), and start the game once to see that it works.
 2. If the game is inside `Program Files`, move it to a normal folder such as `C:\Games`. Windows blocks changes in `Program Files`.
-3. Download **`Afterimage-1.1.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
+3. Download **`Afterimage-1.2.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
 4. Extract the whole ZIP to any folder.
 5. Double-click **`Install.cmd`** and confirm the game folder, or paste its path.
 6. Wait until it says `Done`. You can close the window at any time and start it again later; it continues where it stopped.
@@ -134,6 +134,8 @@ You can delete the extracted ZIP folder afterwards, but keep `Uninstall.cmd` and
 |---|---|
 | **`** (the key above Tab) | Switch between Afterimage and the original look, at any time |
 | **F12** | Quality: low, medium, high |
+
+**Resolution and frame rate** are in the game menu: press Escape and click **Options**. The frame rate changes at once, a new resolution from the next start. A lower resolution also makes the menus and text bigger. "Screen" means the frame rate follows your monitor.
 
 The game starts in full screen at the size of your screen. If you prefer a window, set the environment variable `AFTERIMAGE_WINDOW=1` before starting. On Linux: `AFTERIMAGE_WINDOW=1 ./play-afterimage.sh`, and for another window size add for example `WIDTH=2560 HEIGHT=1440` on the very first start.
 

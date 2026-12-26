@@ -1,5 +1,7 @@
 // Rain and snow as fine drops around the camera, as strong as the game's own storm cells say; and the quality levels
 #include "light.h"
+#include "options.h"
+namespace eng{extern float ctrCam;}
 namespace lit{
 int quality=2;float detail=1,localRain=0,localSky=0;static int want=-1;static u32 shown;
 static const int GN=11;struct PR{float clip[3][4],par[4],cell[GN*GN][4];};static PR P;static float rainNow,snowNow;static int ox,oz;static bool any;
@@ -19,14 +21,16 @@ void Precip(){float r=0,s=0;if(any)for(int j=GN/2-1;j<=GN/2+1;j++)for(int i=GN/2
   for(int k=0;k<2;k++){float m=0;for(auto&q:P.cell)m=std::max(m,q[k]);if(m<=0)continue;P.par[0]=T.cam[3];P.par[1]=ox;P.par[2]=oz;P.par[3]=k;D3D11_MAPPED_SUBRESOURCE q;c->Map(cbP,0,D3D11_MAP_WRITE_DISCARD,0,&q);memcpy(q.pData,&P,sizeof P);c->Unmap(cbP,0);ID3D11Buffer*b=cbP;c->VSSetConstantBuffers(6,1,&b);c->PSSetConstantBuffers(6,1,&b);c->DrawInstanced(6,N[quality],0,0);}
   static u32 lg;if(!(lg++%600))Log("rain %.2f snow %.2f around the camera",r,s);memset(P.cell,0,sizeof P.cell);}
 // ---- quality: 0 low, 1 medium, 2 high. Kept in afterimage.ini, F12 steps through
-void QualityLoad(){if(FILE*f=fopen("afterimage.ini","r")){int q;if(fscanf(f,"quality=%d",&q)==1)want=std::clamp(q,0,2);fclose(f);}}
-void QualityNext(){want=(quality+2)%3;if(FILE*f=fopen("afterimage.ini","w")){fprintf(f,"quality=%d\n; 0 low, 1 medium, 2 high (F12 in the game)\n",want);fclose(f);}shown=GetTickCount();}
+void QualityLoad(){opt::Load();want=opt::quality;}
+void QualityNext(){want=opt::quality=(quality+2)%3;opt::Save();shown=GetTickCount();}
 bool QualityStep(){static bool first=true;if(first){first=false;QualityLoad();}T.prev[3][1]=shown&&GetTickCount()-shown<2500?quality+1:0;if(want<0||want==quality){want=-1;return false;}quality=want;want=-1;T.prev[3][1]=quality+1;static const float D[3]={.6f,.8f,1};detail=D[quality];Log("quality %d",quality);return true;}
 // ---- test copy only: wcmd.txt, "storm x z rain snow" or "psys type x z size"
 void PrecipTest(){static bool t=DEVBUILD;static u32 n;if(!t||n++%20)return;FILE*f=DEVFILE("wcmd.txt");if(!f)return;char c[16]="";float a[4]={};int k=fscanf(f,"%15s %f %f %f %f",c,a,a+1,a+2,a+3);fclose(f);remove("wcmd.txt");if(k<3)return;
   if(!strcmp(c,"storm")){u8 s[0x50]={};((void(__thiscall*)(void*))0x83F3F0)(s);float*q=(float*)s;q[0]=a[0];q[1]=ter::Height(a[0],a[1]);q[2]=a[1];q[3]=150;q[4]=350;q[5]=3;q[12]=4;q[13]=9;q[14]=5;q[15]=12;((signed char*)s)[0x49]=(int)a[2];((signed char*)s)[0x4a]=(int)a[3];if(a[3]>0)((signed char*)s)[0x48]=-10;void*r=((void*(__cdecl*)(void*))0x83F6F0)(s);Log("test storm %p",r);}
   else if(!strcmp(c,"spot")){float p[3]={a[1],ter::Height(a[1],a[2])+a[3],a[2]},m[8]={};((void(__thiscall*)(void*,float*))0x603160)(m,p);void*r=((void*(__cdecl*)(void*,int,float,int,void*))0x63E580)(m,(int)a[0],1.f,60,nullptr);Log("test visual %d %p",(int)a[0],r);if(r){char b[400]="";for(int i=0;i<0x60;i+=4)sprintf(b+strlen(b)," %x:%08x",i,*(u32*)((u8*)r+i));Log("%s",b);}}
   else if(!strcmp(c,"cast")){float g=ter::Height(a[1],a[2]),p[3]={a[1],g,a[2]},q[3]={a[1]-30,g+35,a[2]-40},v[3]={},m[8]={},s[8]={};((void(__thiscall*)(void*,float*))0x603160)(m,p);((void(__thiscall*)(void*,float*))0x603160)(s,q);*(float*)((u8*)s+8)=35;void*r=((void*(__cdecl*)(void*,int,void*,void*,int,float,float,float,float*))0x70BD60)(m,(int)a[0],s,nullptr,0,a[3]>0?a[3]:20,12,0,v);Log("test miracle %d %p",(int)a[0],r);}
+  else if(!strcmp(c,"vortex")){float p[3]={a[1],0,a[2]},m[8]={};((void(__thiscall*)(void*,float*))0x603160)(m,p);u8*v=((u8*(__cdecl*)(void*,int,float))0x5FE6E0)(m,(int)a[0],a[3]>0?a[3]:50);Log("test vortex %d %p",(int)a[0],v);if(v){char b[300]="";for(int i=0x88;i<0xec;i+=4)sprintf(b+strlen(b)," %x:%08x",i,*(u32*)(v+i));Log("%s",b);}}
+  else if(!strcmp(c,"ctrcam")){eng::ctrCam=a[0];u8*g=G<u8*>(0xD0195C);void*k=*(void**)(g+0xa64+2656*g[0x205a59]);void*m=((void*(__thiscall*)(void*))0x54C180)(g);if(k&&a[1]>0)((void*(__thiscall*)(void*,void*,void*))0x44A850)(((void*(__cdecl*)(int,const char*,int))0x7DB790)(0x1c,"test",1),m,k);Log("test creature camera %.1f %p %p",a[0],m,k);if(k){void*o[7]={nullptr,m,nullptr,k,*(void**)(*(u8**)((u8*)k+0x160)+0x58)};((void(__thiscall*)(void*))0x44A960)(o);u8*z=(u8*)m;float d=0;for(int i=0;i<3;i++){float e=*(float*)(z+0x11c+i*0x30)-*(float*)(z+0x8c+i*0x30);d+=e*e;}Log("camera goes to %.2f m from the creature, whose size is %.3f",sqrtf(d),*(float*)((u8*)o[4]+0x90));}}
   else if(!strcmp(c,"psys")){float p[3]={a[1],ter::Height(a[1],a[2])+(a[3]>0?a[3]:3),a[2]},v[3]={};void*r=((void*(__cdecl*)(void*,int,float*,float*,float,int))0x68E910)(nullptr,(int)a[0],p,v,1.f,1);float m[8]={};((void(__thiscall*)(void*,float*))0x603160)(m,p);u8*w=((u8*(__cdecl*)(void*,int,float,int,void*))0x63E580)(m,29,1.f,200,nullptr);if(w&&r)*(void**)(w+0x2c)=r;Log("test effect %d %p in %p",(int)a[0],r,w);}}
 bool PrecipInstall(){return eng::Hook(0x834370,(void*)hR,(void**)&oR,"\x83\xec\x40\x53\x57\x8b\xf9",7)&&eng::Hook(0x834BF0,(void*)hS,(void**)&oS,"\x83\xec\x3c\x53\x8b\x5c\x24\x54",8);}
 }

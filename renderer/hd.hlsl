@@ -68,8 +68,11 @@ struct TV{float4 p:SV_Position;float3 w:TEXCOORD0;};
 TV vter(float2 g:POSITION,float4 n:NODE){TV o;float st=n.z/64;float2 xz=n.xy+g*st;float r=n.z*2.2;float d0=distance(float3(xz.x,hgt(xz,n.w)*topt.x,xz.y),cam.xyz);float m=saturate((d0/(r*2)-.72)/.24);
  xz-=frac(g*.5)*2*st*m;float y=hgt(xz,n.w+m)*topt.x;o.w=float3(xz.x,y,xz.y);float4 p=float4(o.w,1);o.p=PRJ(p);return o;}
 Q vatl(V i){Q o=vsw(i);o.p=float4(o.w.x/2560-1,1-o.w.z/2560,.5,1);return o;}
+Texture2D holeT:register(t40); // where a vortex has opened the ground: below .5 there is no land
+float4 phol(Q i):SV_Target{return saturate((t0.Sample(s0,i.a).a-misc.x/255)*2+.5);}
+bool open_(float2 xz){return holeT.SampleLevel(sc,xz/5120,0).r<.5;}
 float4 patl(Q i):SV_Target{if(key.x>.5)clip(min(min(i.a.x,i.a.y),1-max(i.a.x,i.a.y)));float4 c=t0.Sample(s0,i.a);return float4(c.rgb,c.a*i.d.a);}
-float4 F_pter(TV i){float3 w=float3(i.w.x,i.w.y*topt.x,i.w.z);clip(w.y-.01);float d=distance(i.w,cam.xyz);
+float4 F_pter(TV i){float3 w=float3(i.w.x,i.w.y*topt.x,i.w.z);clip(w.y-.01);clip(open_(w.xz)?-1:1);float d=distance(i.w,cam.xyz);
  float mip=clamp(log2(max(length(fwidth(w.xz))/1.25,.6)),0,9);float e=1.25*exp2(max(mip,0));float2 g=float2(hgt(w.xz+float2(e,0),mip)-hgt(w.xz-float2(e,0),mip),hgt(w.xz+float2(0,e),mip)-hgt(w.xz-float2(0,e),mip))/(2*e);float3 N=normalize(float3(-g.x,1,-g.y));
  float shore=smoothstep(.01,.35,w.y);float3 S=sun.xyz;float3 L0=float3(1,1,1);
  // open sky seen from here: hollows are darker
@@ -141,7 +144,7 @@ float gr(uint s,uint k){return gh(s+k*0x9E3779B9U)/4294967296.0;}
 // size of one pixel at 1 m
 float scr_px(){return 2*topt.z/max(length(float3(tclip[0].xyz)),.01);}
 GV vgr(uint id:SV_VertexID,float4 t:NODE){GV o;o.p=float4(0,0,-1,1);o.c=0;o.n=float3(0,1,0);o.w=0;o.t=0;o.f=9;uint b=id/7,k=id%7;uint s=gh(uint(t.x)*73856093U^uint(t.y)*19349663U)+b*7919U;
- float2 xz=t.xy+float2(gr(s,1),gr(s,2))*t.z;float y=hgt(xz,0);float d=distance(float3(xz.x,y,xz.y),cam.xyz);float den=d<14?1:pow(14/d,1.6);float rank=(b+.5)/8192;float keep=saturate((den-rank)/(den*.25));float edge=1-smoothstep(t.w*.62,t.w*.97,d);keep*=edge;if(keep<=.02||y<1.2)return o;
+ float2 xz=t.xy+float2(gr(s,1),gr(s,2))*t.z;float y=hgt(xz,0);float d=distance(float3(xz.x,y,xz.y),cam.xyz);float den=d<14?1:pow(14/d,1.6);float rank=(b+.5)/8192;float keep=saturate((den-rank)/(den*.25));float edge=1-smoothstep(t.w*.62,t.w*.97,d);keep*=edge;if(keep<=.02||y<1.2||open_(xz))return o;
  float3 m=atlT.SampleLevel(sc,xz/5120,1).rgb*.35+atlT.SampleLevel(sc,xz/5120,4.5).rgb*.65;float3 mc=atlT.SampleLevel(sc,xz/5120,.5).rgb;
  float green=saturate((m.g-max(m.r*.93,m.b))*9),gl=saturate((mc.g-max(mc.r*.95,mc.b))*9);
  float2 g=float2(hgt(xz+float2(1.25,0),0)-hgt(xz-float2(1.25,0),0),hgt(xz+float2(0,1.25),0)-hgt(xz-float2(0,1.25),0))/2.5;float3 N=normalize(float3(-g.x,1,-g.y));
