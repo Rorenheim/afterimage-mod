@@ -114,7 +114,7 @@ The mod does not include any of the game's files. Some parts, such as the creatu
 
 1. Install the game and its patches (see [About patch 1.42](#about-patch-142)), and start the game once to see that it works.
 2. If the game is inside `Program Files`, move it to a normal folder such as `C:\Games`. Windows blocks changes in `Program Files`.
-3. Download **`Afterimage-1.2.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
+3. Download **`Afterimage-1.3.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
 4. Extract the whole ZIP to any folder.
 5. Double-click **`Install.cmd`** and confirm the game folder, or paste its path.
 6. Wait until it says `Done`. You can close the window at any time and start it again later; it continues where it stopped.

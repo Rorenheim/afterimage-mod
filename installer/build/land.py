@@ -3,7 +3,7 @@ import sys, os, re, struct, time
 import numpy as np
 from numba import njit, prange, set_num_threads
 from scipy import ndimage as nd
-import chl
+import chl, access
 from cfg import GAME,OUT
 set_num_threads(min(12,os.cpu_count() or 1))
 BW = GAME
@@ -227,6 +227,7 @@ def main(land):
         a, b = np.array(a), np.array(b); T = np.linspace(0, 1, 200)[:, None]; P = a + (b - a) * T; i = np.clip((P[:, [0, 2]] / CS).astype(int), 0, N - 1); go, gn = orig[i[:, 0], i[:, 1]], h[i[:, 0], i[:, 1]]; n += 1; under += gn[0] > a[1] - .2; clear = (go <= P[:, 1] - .3).cumprod().astype(bool); blocked += bool(((gn > P[:, 1]) & clear)[:-8].any())
     ob = [abs(h[int(x/CS), int(z/CS)] - orig[int(x/CS), int(z/CS)]) for x, z, _ in objs]; print(land, f'cameras {n}: under land {under}, newly blocked {blocked};  objects: median move {np.median(ob):.2f} m, over 1 m: {sum(o > 1 for o in ob)} of {len(ob)}')
     from collections import Counter; print('moved over 1 m:', dict(Counter(k for k, o in zip(KIND, ob) if o > 1)))
+    h = access.fix(h, orig, script(land), cams, pts, KEEP.get(land, []), say)
     with open(f'{OUT}/Data/HD/{land}.hgt', 'wb') as f:
         f.write(struct.pack('<4sIff', b'BWH1', N, CS, 0)); key = 2166136261
         f.write(np.round((h.T + 64) / 512 * 65535).clip(0, 65535).astype('<u2').tobytes()); f.write(np.round((orig + 64) / 512 * 65535).astype('<u2')[::8, ::8].T.tobytes()); say('saved')
