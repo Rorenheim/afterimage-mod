@@ -116,7 +116,7 @@ Since version 1.4 I also check the graphics code with Microsoft's own compiler, 
 
 1. Install the game and its patches (see [About patch 1.42](#about-patch-142)), and start the game once to see that it works.
 2. If the game is inside `Program Files`, move it to a normal folder such as `C:\Games`. Windows blocks changes in `Program Files`.
-3. Download **`Afterimage-1.4.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
+3. Download **`Afterimage-1.5.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
 4. Extract the whole ZIP to any folder.
 5. Double-click **`Install.cmd`** and confirm the game folder, or paste its path.
 6. Wait until it says `Done`. You can close the window at any time and start it again later; it continues where it stopped.
@@ -137,7 +137,7 @@ You can delete the extracted ZIP folder afterwards, but keep `Uninstall.cmd` and
 | **`** (the key above Tab) | Switch between Afterimage and the original look, at any time |
 | **F12** | Quality: low, medium, high |
 
-**Resolution and frame rate** are in the game menu: press Escape and click **Options**. The frame rate changes at once, a new resolution from the next start. A lower resolution also makes the menus and text bigger. "Screen" means the frame rate follows your monitor.
+**Resolution and frame rate** are in the game menu: press Escape and click **Options**. The frame rate changes at once, a new resolution from the next start. The limit is 60 frames per second unless you change it; "Screen" follows your monitor. Menus and text grow with the resolution. To make them larger or smaller, close the game and change `text=100` in `afterimage.ini` in the game folder, anywhere from 50 to 150.
 
 The game starts in full screen at the size of your screen. If you prefer a window, set the environment variable `AFTERIMAGE_WINDOW=1` before starting. On Linux: `AFTERIMAGE_WINDOW=1 ./play-afterimage.sh`, and for another window size add for example `WIDTH=2560 HEIGHT=1440` on the very first start.
 
@@ -157,6 +157,7 @@ Run **`Uninstall.cmd`** (Linux: `./uninstall.sh "/path/to/the game"`). It remove
 - **Building a piece fails:** usually too little memory. Close other programs and run `Install.cmd --jobs 1` from a command window.
 - **"No permission to write":** move the game out of `Program Files`.
 - **The game shows the old graphics on Windows:** versions 1.0 to 1.3 had this mistake. Install 1.4 or newer. If the new graphics cannot start, the game now says so, and the reason is in `afterimage.log`.
+- **Text too small or too large:** change `text=100` in `afterimage.ini`.
 - **Slow:** press F12 for a lower quality level.
 - **Antivirus warning:** small, unknown game files often cause false alarms. The complete source code of `AFTRM.dll` is in [`renderer/`](renderer/), so you can read it or build it yourself. If you are unsure, do not install the mod.
 - **Anything else:** open an issue and attach `afterimage.log` from the game folder. Please never attach files of the game.

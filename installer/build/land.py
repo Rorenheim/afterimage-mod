@@ -3,7 +3,7 @@ import sys, os, re, struct, time
 import numpy as np
 from numba import njit, prange, set_num_threads
 from scipy import ndimage as nd
-import chl, access
+import chl, access, roads
 from cfg import GAME,OUT
 set_num_threads(min(12,os.cpu_count() or 1))
 BW = GAME
@@ -228,6 +228,8 @@ def main(land):
     ob = [abs(h[int(x/CS), int(z/CS)] - orig[int(x/CS), int(z/CS)]) for x, z, _ in objs]; print(land, f'cameras {n}: under land {under}, newly blocked {blocked};  objects: median move {np.median(ob):.2f} m, over 1 m: {sum(o > 1 for o in ob)} of {len(ob)}')
     from collections import Counter; print('moved over 1 m:', dict(Counter(k for k, o in zip(KIND, ob) if o > 1)))
     h = access.fix(h, orig, script(land), cams, pts, KEEP.get(land, []), say)
+    at = lambda p: orig[min(4095, int(p[0] / CS)), min(4095, int(p[2] / CS))]; near = [p for p in pts if p[1] == 0 or abs(p[1] - at(p)) < 6]
+    h, first, left = roads.fix(h, land, access._places(script(land), near), orig, cams, objs, say=lambda *a, **k: say(*a)); say(f'roads: {len(first)} cut-off spots, {len(left)} left')
     with open(f'{OUT}/Data/HD/{land}.hgt', 'wb') as f:
         f.write(struct.pack('<4sIff', b'BWH1', N, CS, 0)); key = 2166136261
         f.write(np.round((h.T + 64) / 512 * 65535).clip(0, 65535).astype('<u2').tobytes()); f.write(np.round((orig + 64) / 512 * 65535).astype('<u2')[::8, ::8].T.tobytes()); say('saved')
