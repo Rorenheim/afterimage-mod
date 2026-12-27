@@ -110,11 +110,13 @@ I have to be honest here: I have Linux, so I wasn't able to test this on real Wi
 
 The mod does not include any of the game's files. Some parts, such as the creatures, are therefore built on your computer from your own copy. That is why installing takes a while: about 10 to 20 minutes on a fast PC (16 threads, 32 GB of memory), and longer on a slower one.
 
+Since version 1.4 I also check the graphics code with Microsoft's own compiler, the one real Windows uses. Before that, a mistake that only shows up on Windows kept the new graphics switched off there.
+
 ### Windows
 
 1. Install the game and its patches (see [About patch 1.42](#about-patch-142)), and start the game once to see that it works.
 2. If the game is inside `Program Files`, move it to a normal folder such as `C:\Games`. Windows blocks changes in `Program Files`.
-3. Download **`Afterimage-1.3.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
+3. Download **`Afterimage-1.4.zip`** from the **Releases** page. The green "Code → Download ZIP" button is *not* enough: it only gives you the source code.
 4. Extract the whole ZIP to any folder.
 5. Double-click **`Install.cmd`** and confirm the game folder, or paste its path.
 6. Wait until it says `Done`. You can close the window at any time and start it again later; it continues where it stopped.
@@ -154,6 +156,7 @@ Run **`Uninstall.cmd`** (Linux: `./uninstall.sh "/path/to/the game"`). It remove
 - **"runblack.exe is not the version this mod was made for":** patch 1.42 is missing, patch 1.30 was installed, or another mod changed the program. See [About patch 1.42](#about-patch-142).
 - **Building a piece fails:** usually too little memory. Close other programs and run `Install.cmd --jobs 1` from a command window.
 - **"No permission to write":** move the game out of `Program Files`.
+- **The game shows the old graphics on Windows:** versions 1.0 to 1.3 had this mistake. Install 1.4 or newer. If the new graphics cannot start, the game now says so, and the reason is in `afterimage.log`.
 - **Slow:** press F12 for a lower quality level.
 - **Antivirus warning:** small, unknown game files often cause false alarms. The complete source code of `AFTRM.dll` is in [`renderer/`](renderer/), so you can read it or build it yourself. If you are unsure, do not install the mod.
 - **Anything else:** open an issue and attach `afterimage.log` from the game folder. Please never attach files of the game.

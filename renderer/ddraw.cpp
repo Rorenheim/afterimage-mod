@@ -174,6 +174,10 @@ struct DD:Obj<IDirectDraw7>{
 extern "C" HRESULT WINAPI DirectDrawCreateEx_(GUID*,void**o,REFIID,IUnknown*){Log("DirectDrawCreateEx");static bool once=false;if(!once){once=true;eng::Init();}*o=new DD;return DD_OK;}
 extern "C" HRESULT WINAPI DirectDrawCreate_(GUID*,IDirectDraw**o,IUnknown*){*o=(IDirectDraw*)new DD;return DD_OK;}
 extern "C" HRESULT WINAPI DirectDrawEnumerateA_(LPDDENUMCALLBACKA cb,void*c){cb(nullptr,(char*)"Primary Display Driver",(char*)"display",c);return DD_OK;}
-BOOL WINAPI DllMain(HINSTANCE,DWORD r,void*){if(r==DLL_PROCESS_ATTACH){InitializeCriticalSection(&gpu::cs);full.Start();}return TRUE;}
+// The original shows a Windows menu bar ("Options") in windowed mode, which pushes the picture down. The window class is made without it, and both window size sums leave out its height.
+static void NoMenuBar(){struct{DWORD at;BYTE n,was[4],now[4];}static const P[]={{0x7DBA48,4,{0xC8,0x11,0xC3,0},{0,0,0,0}},{0x7DBAD1,1,{0x57},{0x53}},{0x7DCA3F,1,{1},{0}}};
+  for(auto&q:P)if(memcmp((void*)q.at,q.was,q.n)){Log("menu bar code not found");return;}
+  for(auto&q:P){DWORD o;VirtualProtect((void*)q.at,q.n,PAGE_EXECUTE_READWRITE,&o);memcpy((void*)q.at,q.now,q.n);VirtualProtect((void*)q.at,q.n,o,&o);FlushInstructionCache(GetCurrentProcess(),(void*)q.at,q.n);}Log("menu bar removed");}
+BOOL WINAPI DllMain(HINSTANCE,DWORD r,void*){if(r==DLL_PROCESS_ATTACH){InitializeCriticalSection(&gpu::cs);NoMenuBar();full.Start();}return TRUE;}
 // undecorated export names, as the game imports them
 asm(".section .drectve,\"yn\"\n .ascii \" -export:DirectDrawCreate=DirectDrawCreate_@12 -export:DirectDrawCreateEx=DirectDrawCreateEx_@16 -export:DirectDrawEnumerateA=DirectDrawEnumerateA_@8\"\n .text\n");

@@ -52,7 +52,7 @@ float4 F_pland(Q i){
  g=mixl(g,ground(4,u/12),sand);
  // cliffs are projected from the sides
  float3 bw=pow(abs(N),4);bw/=bw.x+bw.z+1e-4;float2 wp=float2(fbm(w.xz/61+w.y/47),fbm(w.zx/83-w.y/71+5))*46;Ly rx=ground(2,(float2(w.z,-w.y)+wp)/47),rz=ground(2,(float2(w.x,-w.y)+wp)/47);Ly bx=ground(2,(float2(w.z,-w.y*.8)-wp)/171),bz=ground(2,(float2(w.x,-w.y*.8)-wp)/171);Ly fx=ground(3,float2(w.z,-w.y)/13),fz=ground(3,float2(w.x,-w.y)/13);
- Ly k;float fk=.35+.4*saturate(d/600);k.c=lerp(lerp(rx.c,rz.c,bw.z),lerp(bx.c,bz.c,bw.z),fk);k.h=lerp(rx.h,rz.h,bw.z);k.r=.8;float3 fc=lerp(fx.c,fz.c,bw.z);k.c*=lerp(1,dot(fc,.333),.65*exp(-d/220));float2 kn=lerp(rx.n.xz,rz.n.xz,bw.z)+.6*lerp(fx.n.xz,fz.n.xz,bw.z)*exp(-d/220);
+ Ly k;k.n=float3(0,1,0);float fk=.35+.4*saturate(d/600);k.c=lerp(lerp(rx.c,rz.c,bw.z),lerp(bx.c,bz.c,bw.z),fk);k.h=lerp(rx.h,rz.h,bw.z);k.r=.8;float3 fc=lerp(fx.c,fz.c,bw.z);k.c*=lerp(1,dot(fc,.333),.65*exp(-d/220));float2 kn=lerp(rx.n.xz,rz.n.xz,bw.z)+.6*lerp(fx.n.xz,fz.n.xz,bw.z)*exp(-d/220);
  float3 tx=normalize(cross(N,float3(0,1,.001))),ty=cross(tx,N);
  g=mixl(g,ground(1,u/19),bare*(1-steep));Ly o=mixl(g,k,steep);o=mixl(o,ground(5,u/15),snow);
  float str=1.0/(1+d*.0025);float3 dn=normalize(N+str*(1-steep)*float3(o.n.x,0,o.n.z)*1.1+str*steep*(tx*kn.x+ty*kn.y)*1.3);
@@ -218,10 +218,13 @@ float eyeN(float2 p){return frac(sin(dot(floor(p),float2(127.1,311.7)))*43758.54
 float eyeV(float2 p){float2 f=frac(p);f=f*f*(3-2*f);return lerp(lerp(eyeN(p),eyeN(p+float2(1,0)),f.x),lerp(eyeN(p+float2(0,1)),eyeN(p+1),f.x),f.y);}
 // ---- creatures with a mesh of their own. ctrP: bone rows for three moods, then body shapes, bone count, palette. ob: neutral, evil, good, marks
 struct C4{float4 p:SV_Position;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float4 uv:TEXCOORD2;float4 h:TEXCOORD3;float3 t:TEXCOORD4;nointerpolation uint2 k:TEXCOORD5;};
+// written out without loops: Microsoft's compiler turns the looped version into torn meshes
+void bone4(uint r,float g,float3 v,float3 m,inout float3 q,inout float3 n){if(g>=.0004){float4 A=ctrP[r],B=ctrP[r+1],C=ctrP[r+2];q+=g*float3(dot(A,float4(v,1)),dot(B,float4(v,1)),dot(C,float4(v,1)));n+=g*float3(dot(A.xyz,m),dot(B.xyz,m),dot(C.xyz,m));}}
+void mood4(uint o,float a,float3 v,float3 m,uint4 bi,float4 bw,inout float3 q,inout float3 n){if(a>=.002){o+=32;bone4(o+bi.x*3,a*bw.x,v,m,q,n);bone4(o+bi.y*3,a*bw.y,v,m,q,n);bone4(o+bi.z*3,a*bw.z,v,m,q,n);bone4(o+bi.w*3,a*bw.w,v,m,q,n);}}
 C4 vct4(float4 p0:POSITION0,float4 p1:POSITION1,float4 p2:POSITION2,float4 n0:NORMAL0,float4 n1:NORMAL1,float4 n2:NORMAL2,float4 d0:DELTA0,float4 d1:DELTA1,float4 d2:DELTA2,float4 d3:DELTA3,uint4 bi:BLENDINDICES,float4 bw:BLENDWEIGHT,float2 uv:TEXCOORD0,float2 u2:TEXCOORD1,uint4 x:COLOR0,uint id:SV_VertexID){C4 o;
- float4 sh=ctrP[30];uint nb=uint(ctrP[31].x);float3 P[3]={p0.xyz*100,p1.xyz*100,p2.xyz*100},M[3]={n0.xyz,n1.xyz,n2.xyz};
+ float4 sh=ctrP[30];uint nb=uint(ctrP[31].x+.5);
  float3 de=x.x==2?0:((d0.xyz*2-1)*sh.x+(d1.xyz*2-1)*sh.y+(d2.xyz*2-1)*sh.z+(d3.xyz*2-1)*sh.w)*12;float3 q=0,n=0;
- [loop]for(uint s=0;s<3;s++){float a=ob[s];if(a<.002)continue;float3 v=P[s]+(s==0?de/max(a,.25)*min(1,a*4):0);[loop]for(uint k=0;k<4;k++){float g=bw[k];if(g<.002)continue;uint r=32+(s*nb+bi[k])*3;float4 A=ctrP[r],B=ctrP[r+1],C=ctrP[r+2];q+=a*g*float3(dot(A,float4(v,1)),dot(B,float4(v,1)),dot(C,float4(v,1)));n+=a*g*float3(dot(A.xyz,M[s]),dot(B.xyz,M[s]),dot(C.xyz,M[s]));}}
+ mood4(0,ob.x,p0.xyz*100+de/max(ob.x,.25)*min(1,ob.x*4),n0.xyz,bi,bw,q,n);mood4(nb*3,ob.y,p1.xyz*100,n1.xyz,bi,bw,q,n);mood4(nb*6,ob.z,p2.xyz*100,n2.xyz,bi,bw,q,n);
  float t=x.y/255.;if(x.x==1){float g=t*t*oa.z*.10;q+=float3(sin(oa.y*1.9+q.x*.7+q.y),0,cos(oa.y*1.6+q.z*.7))*g;}
  o.w=q;o.n=normalize(n+1e-9);o.uv=float4(uv,u2);o.k=uint2(x.x,x.w);o.t=d0.xyz*2-1;uint lk=(x.z>>1)&3;o.h=float4((lk+(x.z&1))*.25,1-t,t,(x.z>>1)/127.);
  float4 w=float4(q,1);o.p=PRJ(w);return o;}
